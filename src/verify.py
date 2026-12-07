@@ -24,7 +24,7 @@ REQUIRED_SECTIONS = [
     "Technical remediation", "Validation and testing", "Preventive measures", "Ticket closure",
 ]
 REQUIRED_FIELDS = [
-    "Student", "Ticket ID", "Title", "Investigation date", "Priority",
+    "Team", "Ticket ID", "Title", "Investigation date", "Priority",
     "Affected users and systems", "Ticket status",
 ]
 
@@ -54,10 +54,19 @@ def expand(token):
     return [token] if SINGLE.match(token) else []
 
 
+ID_LIST_CELL = re.compile(rf"^{ID}(\s*[-–—]\s*{ID})?(\s*[,;]\s*{ID}(\s*[-–—]\s*{ID})?)*$")
+
+
 def cited_ids(line):
-    """Every evidence ID cited in square brackets on one line."""
+    """Every evidence ID cited on one line: in square brackets, or as a table cell holding only IDs
+    (e.g. the Evidence column of a timeline or the first column of the Evidence notes row)."""
+    groups = BRACKETS.findall(line)
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    is_header_field = cells[0].lower() in {f.lower() for f in REQUIRED_FIELDS}  # e.g. "| Team | G01 |"
+    if line.strip().startswith("|") and not is_header_field:
+        groups += [c for c in cells if ID_LIST_CELL.match(c)]
     ids = []
-    for group in BRACKETS.findall(line):
+    for group in groups:
         for part in re.split(r"[,;]", group):
             ids += expand(part)
     return ids
