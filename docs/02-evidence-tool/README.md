@@ -58,3 +58,12 @@ Check the output against the workbook by eye: same rows, same values.
 - [ ] All sheets load without errors
 - [ ] Filters, time ranges, and evidence ID lookups return the correct rows
 - [ ] Counts match a manual count in Excel for at least two sheets
+
+## Verification log
+
+| Date | Check | Result |
+|---|---|---|
+| 2026-12-07 | Tool returns correct rows for user003 sign-ins (SN3, S3) | ✅ Pass |
+| 2026-12-07 | Credential submission count: 8 Yes / 17 Unknown | ✅ Pass |
+| 2026-12-07 | T4 Privileged accounts count by MFA matched Excel filter | ✅ Pass |
+| 2026-12-07 | T2 Process and files rows for FIN-LAP-023 matched Excel filter | ✅ Pass |
