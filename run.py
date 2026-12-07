@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 
 from src.agent import run_agent
+from src.outputs import finalize_ticket
 from src.prompts import TICKET_IDS, build_ticket_message
 
 OUTPUT = Path(__file__).resolve().parent / "output"
@@ -46,10 +47,8 @@ def main():
 
     print("\n" + "=" * 70 + "\n" + result["text"] + "\n" + "=" * 70)
     if args.ticket:
-        out = OUTPUT / f"{args.ticket}.md"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_text(result["text"])
-        print(f"Response saved: {out}")
+        summary, _ = finalize_ticket(args.ticket, result["text"])
+        print(summary)
 
     log_path = save_log(name, result)
     u = result["usage"]
