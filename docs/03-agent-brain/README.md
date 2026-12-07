@@ -59,3 +59,10 @@ Check that the agent called the tool, that its numbers match the workbook, and t
 - [ ] The agent uses the tool instead of guessing
 - [ ] Answers to test questions match the workbook
 - [ ] The turn limit and usage logging work
+
+## Verification log
+
+| Date | Check | Result |
+|---|---|---|
+| 2026-12-07 | Test question: phishing recipients and clicks (8 tool calls, $0.07) | ✅ All claims matched the workbook |
+| 2026-12-07 | Agent explained the 160 vs. 150 email gap (10 benign "Maintenance notice" emails, EN0–EN9) | ✅ Confirmed |
