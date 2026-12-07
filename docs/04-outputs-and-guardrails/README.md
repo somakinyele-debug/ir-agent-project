@@ -56,3 +56,13 @@ Then plant a fake ID (e.g. `ZZ999`) in a copy of the response and confirm the ch
 - [ ] Responses are saved with all header fields and eight sections
 - [ ] The original workbook is unchanged after a run
 - [ ] The citation check catches a planted fake ID
+
+## Verification log
+
+| Date | Check | Result |
+|---|---|---|
+| 2026-12-07 | Planted fake ID (ZZ999) and wrong IP in a test response | ✅ FAIL and CHECK raised as expected |
+| 2026-12-07 | Ticket 1 full run: 12 tool calls, 238 citations, $0.23 | ✅ PASSED |
+| 2026-12-07 | Evidence notes claims spot-checked against T1 Sign-ins and Mailbox sheets | ✅ All correct |
+| 2026-12-07 | False CHECK on an email inside a longer cell (A1) | 🔧 Fixed: check now matches text inside cells |
+| 2026-12-07 | Output limit raised from 16,000 to 32,000 tokens (Ticket 1 used 14,264) | 🔧 Fixed |

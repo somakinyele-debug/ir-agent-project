@@ -8,7 +8,7 @@ from src.prompts import build_system_prompt
 from src.tools import TOOL_SCHEMA, query_evidence
 
 MODEL = "claude-sonnet-5-5"
-MAX_TOKENS = 16000        # room for a full eight-section ticket response
+MAX_TOKENS = 32000        # room for thinking plus a full eight-section ticket response
 MAX_TOOL_CALLS = 25       # cap on evidence queries per run, to limit cost and endless loops
 
 # Claude Sonnet 5.5 list prices, USD per million tokens (check the pricing page if they change)

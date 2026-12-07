@@ -36,7 +36,9 @@ def build_index():
         for _, row in df.iterrows():
             values = {str(v).strip().lower() for v in row.values}
             values |= {str(v)[11:16] for v in row.values if hasattr(v, "hour")}  # HH:MM for times
-            index[str(row["Evidence ID"]).strip().upper()] = {"sheet": sheet, "values": values}
+            index[str(row["Evidence ID"]).strip().upper()] = {
+                "sheet": sheet, "values": values, "text": " | ".join(sorted(values)),
+            }
     return index
 
 
@@ -79,14 +81,15 @@ def check(text, index=None):
                 seen.add(i)
 
         # Values on this line should appear in at least one of the rows it cites
-        cited_values = set().union(*(index[i]["values"] for i in real)) if real else set()
-        known_anywhere = set().union(*(v["values"] for v in index.values()))
+        # Match inside cell text too, e.g. an address within "Forward to archive@external-mail.example"
+        cited_text = " | ".join(index[i]["text"] for i in real)
+        all_text = " | ".join(v["text"] for v in index.values())
         line_wo_links = re.sub(r"https?://\S+", "", line)
         for value in set(IP.findall(line_wo_links) + EMAIL.findall(line_wo_links) + HOST.findall(line)):
             v = value.lower()
-            if not real or v in cited_values:
+            if not real or v in cited_text:
                 continue
-            if v in known_anywhere:
+            if v in all_text:
                 results["check"].append(
                     f"line {n}: '{value}' is not in the cited rows {real}. Confirm the citation"
                 )
