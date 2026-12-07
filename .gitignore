@@ -1,0 +1,12 @@
+# Secrets
+.env
+*.key
+
+# Course material and graded work
+data/
+output/
+
+# Python clutter
+.venv/
+__pycache__/
+*.pyc
