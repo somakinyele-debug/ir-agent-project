@@ -1,10 +1,11 @@
 """Build the combined Word report from the five reviewed ticket responses.
 
 Usage:
-    python make_report.py              # uses the saved executive summary if there is one
-    python make_report.py --new-summary   # asks Claude to draft a fresh executive summary
+    python make_report.py                  # full report
+    python make_report.py --summary        # summary version (~20 pages), from output/summary/
+    add --new-summary to either one to draft a fresh executive summary
 
-Output: output/IR_Report_G01.docx
+Output: output/IR_Report_G01.docx or output/IR_Report_G01_Summary.docx
 """
 import argparse
 import re
@@ -20,14 +21,25 @@ from src.evidence import load_evidence
 from src.outputs import extract_evidence_notes
 from src.prompts import TICKET_IDS
 from src.report_format import finish
-from src.report_style import REFERENCE, build as build_style
+from src.report_style import REFERENCE, REFERENCE_FLOW, build as build_style
 
 ROOT = Path(__file__).resolve().parent
 OUTPUT = ROOT / "output"
-SUMMARY_FILE = OUTPUT / "executive_summary.md"
 AI_NOTE = ROOT / "templates" / "ai_use.md"
-REPORT_MD = OUTPUT / "IR_Report_G01.md"
-REPORT_DOCX = OUTPUT / "IR_Report_G01.docx"
+PAGE_BREAK = '```{=openxml}\n<w:p><w:r><w:br w:type="page"/></w:r></w:p>\n```'
+
+VERSIONS = {
+    "full": {
+        "tickets": OUTPUT, "summary": OUTPUT / "executive_summary.md",
+        "name": "IR_Report_G01", "toc_depth": 2, "flow": False,
+        "length": ("500 to 750 words in total", "A short paragraph for each ticket", "5 to 7 actions"),
+    },
+    "summary": {
+        "tickets": OUTPUT / "summary", "summary": OUTPUT / "executive_summary_short.md",
+        "name": "IR_Report_G01_Summary", "toc_depth": 1, "flow": True,
+        "length": ("350 to 420 words in total, so it fits on one page", "One or two sentences for each ticket", "5 actions"),
+    },
+}
 
 TITLE = "Cybersecurity Incident Investigation Report"
 SUBTITLE = "Five ITSM Tickets: Identity, Endpoint, Infrastructure and Cloud"
@@ -48,11 +60,11 @@ Write the executive summary in Markdown, starting with the heading "# Executive 
 
 Content:
 - One short opening paragraph on the overall picture across all five tickets.
-- A short paragraph for each ticket: what happened, how serious it is, and the business impact.
+- {per_ticket}: what happened, how serious it is, and the business impact.
   Use real numbers, accounts and systems from the responses.
-- "**Top recommendations**" followed by a numbered list of 5 to 7 actions, most urgent first.
+- "**Top recommendations**" followed by a numbered list of {actions}, most urgent first.
 - One closing paragraph saying which actions are proposed and still need validation.
-- 500 to 750 words in total.
+- {total}.
 
 Style. This must read as if an experienced engineer wrote it:
 - Plain, direct sentences. Vary sentence length. Active voice.
@@ -66,10 +78,11 @@ The five ticket responses follow.
 """
 
 
-def ticket_text(ticket_id):
-    path = OUTPUT / f"{ticket_id}.md"
+def ticket_text(ticket_id, folder=OUTPUT):
+    path = folder / f"{ticket_id}.md"
     if not path.exists():
-        raise SystemExit(f"Missing {path}. Run: python run.py --ticket {ticket_id}")
+        fix = "python summarize.py" if folder != OUTPUT else f"python run.py --ticket {ticket_id}"
+        raise SystemExit(f"Missing {path}. Run: {fix}")
     return path.read_text().strip()
 
 
@@ -78,18 +91,20 @@ def strip_evidence_notes(text):
     return re.sub(r"^##\s*Evidence notes\s*$.*?(?=^#\s|\Z)", "", text, flags=re.M | re.S | re.I).rstrip()
 
 
-def draft_summary(tickets):
+def draft_summary(tickets, version):
     load_dotenv()
     client = Anthropic()
     body = "\n\n---\n\n".join(tickets.values())
     with client.messages.stream(
         model=MODEL, max_tokens=8000,
-        messages=[{"role": "user", "content": SUMMARY_PROMPT.format(avoid=", ".join(AVOID)) + "\n\n" + body}],
+        messages=[{"role": "user", "content": SUMMARY_PROMPT.format(
+            avoid=", ".join(AVOID), total=version["length"][0],
+            per_ticket=version["length"][1], actions=version["length"][2]) + "\n\n" + body}],
     ) as stream:
         response = stream.get_final_message()
     text = "".join(b.text for b in response.content if b.type == "text").strip()
     text = re.sub(r"\s*—\s*", ", ", text)  # belt and braces: no em dashes
-    SUMMARY_FILE.write_text(text + "\n")
+    version["summary"].write_text(text + "\n")
     return text
 
 
@@ -98,13 +113,13 @@ def style_warnings(text):
     return [w for w in AVOID if w in lower]
 
 
-def evidence_key():
+def evidence_key(heading="Appendix A: Evidence key"):
     rows = []
     for sheet, df in load_evidence().items():
         prefixes = sorted({re.match(r"[A-Z]+", str(i)).group() for i in df["Evidence ID"]})
         rows.append(f"| {', '.join(prefixes)} | {sheet} | {len(df)} |")
     return "\n".join([
-        "# Appendix A: Evidence key",
+        f"# {heading}",
         "",
         "Every finding in this report cites an Evidence ID such as [S3] or [A5]. These are the "
         "values in the first column of each sheet of the evidence workbook, not Excel cell "
@@ -150,19 +165,23 @@ def evidence_notes_appendix(tickets):
 
 def main():
     parser = argparse.ArgumentParser(description="Build the combined Word report.")
+    parser.add_argument("--summary", action="store_true", help="Build the ~20-page summary version.")
     parser.add_argument("--new-summary", action="store_true", help="Draft a fresh executive summary.")
     args = parser.parse_args()
+    v = VERSIONS["summary" if args.summary else "full"]
 
-    tickets = {t: ticket_text(t) for t in TICKET_IDS}
+    tickets = {t: ticket_text(t, v["tickets"]) for t in TICKET_IDS}
 
-    if args.new_summary or not SUMMARY_FILE.exists():
+    if args.new_summary or not v["summary"].exists():
         print("Drafting the executive summary...")
-        summary = draft_summary(tickets)
+        summary = draft_summary(tickets, v)
     else:
-        print(f"Using the saved summary: {SUMMARY_FILE}")
-        summary = SUMMARY_FILE.read_text().strip()
+        print(f"Using the saved summary: {v['summary']}")
+        summary = v["summary"].read_text().strip()
     for word in style_warnings(summary):
-        print(f"  Style note: the summary uses '{word}'. Consider rewording it in {SUMMARY_FILE.name}.")
+        print(f"  Style note: the summary uses '{word}'. Consider rewording it in {v['summary'].name}.")
+    words = len(summary.split())
+    print(f"  Executive summary: {words} words")
 
     front = "\n".join([
         "---",
@@ -172,26 +191,36 @@ def main():
         f'date: "{date.today():%B %Y}"',
         "---",
     ])
-    report = "\n\n".join([
-        front,
-        summary,
-        *(strip_evidence_notes(t) for t in tickets.values()),
-        evidence_key(),
-        queries_appendix(tickets),
-        evidence_notes_appendix(tickets),
-        AI_NOTE.read_text().strip(),
-    ]) + "\n"
-    REPORT_MD.write_text(report)
+    ai_note = AI_NOTE.read_text().strip()
+    if args.summary:
+        appendices = [evidence_key("Appendix A: Evidence key"),
+                      re.sub(r"^# .*$", "# Appendix B: How AI was used", ai_note, count=1, flags=re.M)]
+    else:
+        appendices = [evidence_key(), queries_appendix(tickets), evidence_notes_appendix(tickets), ai_note]
 
-    if not REFERENCE.exists():
-        build_style()
+    if v["flow"]:
+        # Tickets follow on from each other; the summary, the first ticket and each appendix
+        # still start on a new page.
+        parts = [front, PAGE_BREAK, summary, PAGE_BREAK,
+                 "\n\n".join(strip_evidence_notes(t) for t in tickets.values()),
+                 *(x for a in appendices for x in (PAGE_BREAK, a))]
+    else:
+        parts = [front, summary, *(strip_evidence_notes(t) for t in tickets.values()), *appendices]
+    report = "\n\n".join(parts) + "\n"
+    report_md = OUTPUT / f"{v['name']}.md"
+    report_docx = OUTPUT / f"{v['name']}.docx"
+    report_md.write_text(report)
+
+    reference = REFERENCE_FLOW if v["flow"] else REFERENCE
+    if not reference.exists():
+        build_style(flow=v["flow"])
     subprocess.run(
-        ["pandoc", str(REPORT_MD), "-o", str(REPORT_DOCX),
-         "--reference-doc", str(REFERENCE), "--toc", "--toc-depth=2"],
+        ["pandoc", str(report_md), "-o", str(report_docx),
+         "--reference-doc", str(reference), "--toc", f"--toc-depth={v['toc_depth']}"],
         check=True,
     )
-    finish(REPORT_DOCX)
-    print(f"Report saved: {REPORT_DOCX}")
+    finish(report_docx)
+    print(f"Report saved: {report_docx}")
     print("When you open it in Word, click Yes to update fields so the table of contents fills in.")
 
 

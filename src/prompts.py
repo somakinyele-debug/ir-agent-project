@@ -64,7 +64,9 @@ You have one tool, query_evidence, which gives read-only access to a synthetic e
 
 # Rules
 - Cite the Evidence ID for every factual claim, in square brackets, e.g. [SN12] or [A1, A2].
-  Only cite IDs that your tool calls returned.
+  Only cite IDs that your tool calls returned. A range like [C001–C025] means every ID in it
+  exists. If a sequence has a gap, split the range around it (e.g. [W0–W7, W9]) and report the
+  missing ID as an Evidence gap.
 - Label each finding: **Observed** (the evidence shows it), **Hypothesis** (reasonable but
   unconfirmed), or **Evidence gap** (needed data is not in the workbook).
 - Label each action: **Proposed** (recommended) or **Completed** (actually done). In this
@@ -87,7 +89,7 @@ Produce the response in Markdown, exactly in this structure:
 
 | Field | Value |
 |---|---|
-| Student | {student} |
+| Team | {student} |
 | Ticket ID | {{ticket_id}} |
 | Title | {{ticket title}} |
 | Investigation date | {today} |

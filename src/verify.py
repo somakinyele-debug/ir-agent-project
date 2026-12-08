@@ -55,16 +55,20 @@ def expand(token):
 
 
 ID_LIST_CELL = re.compile(rf"^{ID}(\s*[-–—]\s*{ID})?(\s*[,;]\s*{ID}(\s*[-–—]\s*{ID})?)*$")
+DIVIDER = re.compile(r"^\|?\s*:?-{3,}")
 
 
-def cited_ids(line):
-    """Every evidence ID cited on one line: in square brackets, or as a table cell holding only IDs
-    (e.g. the Evidence column of a timeline or the first column of the Evidence notes row)."""
+def _cells(line):
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+def cited_ids(line, header=None):
+    """Every evidence ID cited on one line: in square brackets, or, in a table row, as a cell
+    holding only IDs under a column whose heading contains "Evidence"."""
     groups = BRACKETS.findall(line)
-    cells = [c.strip() for c in line.strip().strip("|").split("|")]
-    is_header_field = cells[0].lower() in {f.lower() for f in REQUIRED_FIELDS}  # e.g. "| Team | G01 |"
-    if line.strip().startswith("|") and not is_header_field:
-        groups += [c for c in cells if ID_LIST_CELL.match(c)]
+    if header and line.strip().startswith("|"):
+        groups += [c for c, h in zip(_cells(line), header)
+                   if "evidence" in h.lower() and ID_LIST_CELL.match(c)]
     ids = []
     for group in groups:
         for part in re.split(r"[,;]", group):
@@ -72,13 +76,29 @@ def cited_ids(line):
     return ids
 
 
+def iter_citations(text):
+    """Yield (line number, line, cited IDs), remembering the heading row of each table."""
+    lines = text.splitlines()
+    header = None
+    for n, line in enumerate(lines, 1):
+        is_row = line.strip().startswith("|")
+        if not is_row:
+            header = None
+        elif n < len(lines) and DIVIDER.match(lines[n].strip()):
+            header = _cells(line)          # this row is a table heading
+            yield n, line, cited_ids(line)
+            continue
+        elif DIVIDER.match(line.strip()):
+            continue
+        yield n, line, cited_ids(line, header if is_row else None)
+
+
 def check(text, index=None):
     index = index or build_index()
     results = {"pass": [], "check": [], "fail": []}
     seen = set()
 
-    for n, line in enumerate(text.splitlines(), 1):
-        ids = cited_ids(line)
+    for n, line, ids in iter_citations(text):
         if not ids:
             continue
         real = [i for i in ids if i in index]

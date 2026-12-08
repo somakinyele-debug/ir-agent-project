@@ -13,7 +13,8 @@ from docx.shared import Pt, RGBColor, Inches
 
 ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES = ROOT / "templates"
-REFERENCE = TEMPLATES / "reference.docx"
+REFERENCE = TEMPLATES / "reference.docx"            # full report: each ticket on a new page
+REFERENCE_FLOW = TEMPLATES / "reference-flow.docx"  # summary report: tickets follow on
 
 FONT = "Calibri"
 MONO = "Consolas"
@@ -72,7 +73,7 @@ def _page_number_footer(section):
     run.font.color.rgb = GREY
 
 
-def build():
+def build(flow=False):
     TEMPLATES.mkdir(exist_ok=True)
     base = TEMPLATES / "pandoc-default.docx"
     subprocess.run(["pandoc", "-o", str(base), "--print-default-data-file", "reference.docx"], check=True)
@@ -106,9 +107,9 @@ def build():
     for level, size in sizes.items():
         st = _style(doc, f"Heading {level}")
         _font(st, size, True, NAVY)
-        _spacing(st, 18 if level == 1 else 12, 6)
+        _spacing(st, (30 if flow else 18) if level == 1 else 12, 6)
         st.paragraph_format.keep_with_next = True
-        st.paragraph_format.page_break_before = level == 1
+        st.paragraph_format.page_break_before = level == 1 and not flow
 
     toc = _style(doc, "TOC Heading")
     if toc:
@@ -128,10 +129,12 @@ def build():
         shd.set(qn("w:fill"), "F2F4F7")
         ppr.append(shd)
 
-    doc.save(REFERENCE)
+    target = REFERENCE_FLOW if flow else REFERENCE
+    doc.save(target)
     base.unlink()
-    return REFERENCE
+    return target
 
 
 if __name__ == "__main__":
     print("Saved", build())
+    print("Saved", build(flow=True))

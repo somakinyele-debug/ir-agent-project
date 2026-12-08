@@ -54,6 +54,7 @@ def finalize_ticket(ticket_id, text):
     """Save the response, check it, and record its notes. Returns a short summary for the screen."""
     OUTPUT.mkdir(parents=True, exist_ok=True)
     path = OUTPUT / f"{ticket_id}.md"
+    text = text[m.start():] if (m := re.search(r"^# ", text, re.M)) else text  # drop stray text before the title
     path.write_text(text)
 
     verify_text, failed = report(path)

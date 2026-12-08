@@ -44,10 +44,12 @@ def run_agent(task, log=print, client=None):
     transcript, tool_calls = [], 0
 
     while True:
-        response = client.messages.create(
+        # Streaming is required by the SDK for large responses; we just wait for the full message.
+        with client.messages.stream(
             model=MODEL, max_tokens=MAX_TOKENS, system=system,
             tools=[TOOL_SCHEMA], messages=messages,
-        )
+        ) as stream:
+            response = stream.get_final_message()
         u = response.usage
         usage["input"] += u.input_tokens
         usage["output"] += u.output_tokens
