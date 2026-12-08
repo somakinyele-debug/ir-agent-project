@@ -126,7 +126,7 @@ ir-agent-project/
 | 3. Agent brain | [docs/03-agent-brain](docs/03-agent-brain/README.md) | ✅ |
 | 4. Outputs and guardrails | [docs/04-outputs-and-guardrails](docs/04-outputs-and-guardrails/README.md) | ✅ |
 | 5. Run and tune | [docs/05-run-and-tune](docs/05-run-and-tune/README.md) | ✅ |
-| 6. Report assembly | [docs/06-report-assembly](docs/06-report-assembly/README.md) | 🔄 Final review |
+| 6. Report assembly | [docs/06-report-assembly](docs/06-report-assembly/README.md) | ✅ |
 
 ## How adaptable is it?
 
