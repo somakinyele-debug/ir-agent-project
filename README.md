@@ -10,18 +10,6 @@ Security engineers spend a large share of their time on the same loop: pull evid
 
 ![Architecture overview](docs/images/architecture.png)
 
-```
-Ticket ──► Agent ──► query_evidence tool ──► Evidence workbook (read-only)
-              │              ▲
-              │              └── asks as many questions as it needs
-              ▼
-     Ticket response ──► Citation check ──► Analyst review
-              │
-              ├──► Summary version (about 3 pages per ticket) ──► Summary check
-              │
-              └──► Word reports: full and summary
-```
-
 1. The agent receives a ticket from the project brief.
 2. It queries the evidence workbook through a single read-only tool, filtering by user, device, time or evidence ID, and counting with code rather than by eye.
 3. It drafts a response in a fixed eight-section structure, citing an evidence ID for every finding.
