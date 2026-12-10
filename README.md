@@ -2,11 +2,11 @@
 
 A cybersecurity engineer's AI agent for incident investigation. It analyzes log and telemetry evidence, cites every finding by evidence ID, and drafts structured ticket responses covering root cause, risk, containment, remediation, and closure, so the analyst still makes the final call. Built with Python and the Claude API.
 
-## Why this exists
+## Who This Is For
 
 Security engineers spend a large share of their time on the same loop: pull evidence, connect the dots, decide how bad it is, fix it, and write it up. This project applies AI to that loop **without handing over the judgment**. The agent does the digging and the first draft. The engineer reviews, verifies, and signs off.
 
-## How it works
+## Architecture Overview
 
 ![Architecture overview](docs/images/architecture.png)
 
