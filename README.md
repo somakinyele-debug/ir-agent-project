@@ -8,6 +8,8 @@ Security engineers spend a large share of their time on the same loop: pull evid
 
 ## How it works
 
+![Architecture overview](docs/images/architecture.png)
+
 ```
 Ticket ──► Agent ──► query_evidence tool ──► Evidence workbook (read-only)
               │              ▲
