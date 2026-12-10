@@ -18,7 +18,7 @@ Security engineers spend a large share of their time on the same loop: pull evid
 6. A summariser produces a shorter version of each reviewed ticket, checked so that it cites nothing the full version didn't.
 7. The report builder produces two Word documents: the full report and a summary report for meetings.
 
-## Response structure
+## Response Structure
 
 Every ticket response has a header (team, ticket ID, title, investigation date, priority, affected users and systems, status) and eight sections:
 
@@ -33,7 +33,7 @@ Every ticket response has a header (team, ticket ID, title, investigation date, 
 | 7. Preventive measures | Controls to prevent recurrence |
 | 8. Ticket closure | Resolution notes and closure criteria |
 
-## Guardrails against made-up findings
+## Guardrails Against Made-Up Findings
 
 - **Evidence IDs required:** every finding cites the row it came from, e.g. [S3]. IDs are unique across the workbook, and the letters show the sheet (S = sign-ins, A = mailbox and roles, and so on).
 - **Automatic citation check:** fails any ID that doesn't exist, and flags any IP, account or device that doesn't match the rows cited beside it or appears nowhere in the evidence.
@@ -79,7 +79,7 @@ When a report opens in Word, click **Yes** to update fields so the table of cont
 
 Run 2 shown. Total API cost for the whole project, including testing, re-runs, summaries and executive summaries, was a few dollars. Issues found in review and how they were fixed are recorded in the [tuning log](docs/05-run-and-tune/tuning-log.md).
 
-## Project layout
+## Repo Structure
 
 ```
 ir-agent-project/
@@ -107,7 +107,7 @@ ir-agent-project/
 └── output/                 # responses, summaries, logs and reports (not committed)
 ```
 
-## Build phases
+## Build Phases
 
 | Phase | Guide | Status |
 |---|---|---|
@@ -118,7 +118,7 @@ ir-agent-project/
 | 5. Run and tune | [docs/05-run-and-tune](docs/05-run-and-tune/README.md) | ✅ |
 | 6. Report assembly | [docs/06-report-assembly](docs/06-report-assembly/README.md) | ✅ |
 
-## How adaptable is it?
+## How Adaptable Is It?
 
 The agent decides its own next step, uses a tool, looks at the result, and keeps going until it's done. Nobody scripts the order of its queries. The code is in three layers, and only one is tied to this project:
 
@@ -142,7 +142,7 @@ Pointing it at a different investigation mostly means rewriting `prompts.py`.
 - **Keep the citation property:** the check works because every piece of evidence has an ID. With live data, log every query result with an ID so findings stay traceable.
 - **Keep tools read-only and a human in charge:** today the agent can only read a file. With live access, any action that changes a system should need a person's approval.
 
-## Security notes
+## Security Notes
 
 - The API key lives only in `.env`, which is git-ignored and readable only by its owner (`chmod 600`).
 - Evidence files are read-only copies in `data/`; the agent writes evidence notes to a separate copy of the workbook.
@@ -150,6 +150,6 @@ Pointing it at a different investigation mostly means rewriting `prompts.py`.
 - The repository is private. GitHub push protection isn't available for private repositories on personal accounts, so `.gitignore` and checking `git status` before each commit are the safeguards.
 - The evidence used is synthetic. No live systems or real credentials are involved.
 
-## Tech stack
+## Tech Stack
 
 Python 3 · Anthropic SDK (Claude Sonnet 5.5) · pandas · openpyxl · python-docx · python-dotenv · pandoc · WSL Ubuntu 24.04
